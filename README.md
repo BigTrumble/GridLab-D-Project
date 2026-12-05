@@ -1,9 +1,9 @@
-# Project Title
+# EE 530 GridLab-D Project
 
-A brief, one-to-two sentence description of what this project does and why it exists.
+This project 
 
 ## Contributors
-List of collaborators who helped you in this project
+Midrar Adham provided a great deal of guidance inside and outside the classroom
 
 ## Short Description
 

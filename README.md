@@ -1,6 +1,6 @@
 # EE 530 GridLab-D Project
 
-This project 
+This project models three residential houses, each with separate water heater objects, tied to a residential single-phase, center-tapped poletop transformer using GridLab-D.
 
 ## Contributors
 Midrar Adham provided a great deal of guidance inside and outside the classroom

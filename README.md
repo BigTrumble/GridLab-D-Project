@@ -7,19 +7,22 @@ Midrar Adham provided a great deal of guidance inside and outside the classroom
 
 ## Short Description
 
-* **Feature 1** - Short description of key capability.
+This repo contains my GridLab-D term project code, plots and output files. 
 
 ## Tech Stack
 
-* **Language:** TypeScript / Python / Go
+* **Language:** C, Python
 
 ## Repository Contents
 
-List of folders in your repository with a short description of the contents of each folder
+-GLMs for each task
+-Jupyter Notebook with code and plots
+-Output CSV data files
+-Plot pngs
 
 ## Getting Started
 
-Follow these steps to set up the project locally.
+Download GridLab-D and run GLMs in GridLab-D Runner.
 
 ### Prerequisites
 
@@ -28,7 +31,7 @@ List any software, tools, or global packages needed:
 * Docker / Docker Compose
 * Package manager (npm / yarn / pnpm)
 
-### Installation
+
 
 1. **Clone the repository:**
    ```bash

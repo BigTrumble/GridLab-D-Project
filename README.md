@@ -15,21 +15,15 @@ This repo contains my GridLab-D term project code, plots and output files.
 
 ## Repository Contents
 
--GLMs for each task
--Jupyter Notebook with code and plots
--Output CSV data files
--Plot pngs
+1. GLMs for each task
+2. Jupyter Notebook with code and plots
+3. Output CSV data files
+4. Plot pngs
 
 ## Getting Started
 
 Download GridLab-D and run GLMs in GridLab-D Runner.
 
-### Prerequisites
-
-List any software, tools, or global packages needed:
-* Node.js (v18+) or Python (3.11+)
-* Docker / Docker Compose
-* Package manager (npm / yarn / pnpm)
 
 
 

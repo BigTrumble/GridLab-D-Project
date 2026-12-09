@@ -1,0 +1,486 @@
+#set profiler=1
+module tape;
+module powerflow {
+	solver_method NR;
+	NR_iteration_limit 50;
+};
+module generators;
+module residential {
+	implicit_enduses NONE;
+  //implicit_enduses LIGHTS|PLUGS|DISHWASHER|MICROWAVE|FREEZER|REFRIGERATOR|RANGE|CLOTHESWASHER|DRYER;
+};
+
+
+class triplex_load {
+    double raw_watts_12;
+}
+
+clock {
+     timezone PST8PDT;
+	 starttime '2025-09-01 00:00:00';
+     stoptime '2025-09-02 00:00:00';
+}
+// IEEE 4 Node Feeder: Balanced step-down delta-delta
+
+object line_configuration {
+	name LC300;
+	conductor_A OH100;
+	conductor_B OH100;
+	conductor_C OH100;
+	conductor_N OH101;
+	spacing LS200;
+}
+object line_spacing {
+	name LS200;
+	distance_AB 2.5;
+	distance_BC 4.5;
+	distance_AC 7.0;
+	distance_AN 5.656854;
+	distance_BN 4.272002;
+	distance_CN 5.0;
+}
+object overhead_line_conductor {
+	name OH100;
+	geometric_mean_radius 0.0244;
+	resistance 0.306;
+}
+object overhead_line_conductor {
+	name OH101;
+	geometric_mean_radius 0.00814;
+	resistance 0.592;
+}
+object transformer_configuration {
+	name XFC400;
+	connect_type 2;
+	power_rating 6000;
+	primary_voltage 12470;
+	secondary_voltage 4160;
+	resistance 0.01;
+	reactance 0.06;
+}
+object transformer_configuration {
+	name PoleTop;
+	connect_type SINGLE_PHASE_CENTER_TAPPED;
+	power_rating 10;
+	powerC_rating 10;
+	primary_voltage 2400;
+	secondary_voltage 120;
+	resistance 0.01;
+	reactance 0.06;
+}
+object triplex_line_configuration {
+      name triplex_line_config;
+      conductor_1 Name_1_0_AA_triplex;
+      conductor_2 Name_1_0_AA_triplex;
+      conductor_N Name_1_0_AA_triplex;
+      insulation_thickness 0.1;
+      diameter 0.4;
+}
+object triplex_line_conductor {
+      name Name_1_0_AA_triplex;
+      resistance 0.57;
+      geometric_mean_radius 0.0111;
+}
+
+object node {
+	name Node1;
+	bustype SWING;
+	phases A|B|C;
+	voltage_A +7199.558+0.000j;
+	voltage_B -3599.779-6235.000j;
+	voltage_C -3599.779+6235.000j;
+	nominal_voltage 7199.558;
+}
+
+object overhead_line {
+	name Link12;
+	phases A|B|C;
+	from Node1;
+	to Node2;
+	length 2000;
+	configuration LC300;
+	nominal_voltage 7199.558;
+}
+
+object node {
+	name Node2;
+	phases A|B|C;
+	voltage_A +7199.558+0.000j;
+	voltage_B -3599.779-6235.000j;
+	voltage_C -3599.779+6235.000j;
+	nominal_voltage 7199.558;
+}
+
+object transformer {
+	name substation_transformer;
+	phases A|B|C;
+	from Node2;
+	to substation_meter;
+	configuration XFC400;
+}
+
+object meter {
+      name substation_meter;
+      phases ABCN;
+      nominal_voltage 4160;
+	  object recorder {
+        name substation_recorder;
+     	file substation_data.csv;
+     	interval 60;
+     	property measured_current_C;
+	};
+}
+
+object overhead_line {
+	name branch;
+	phases A|B|C;
+	from substation_meter;
+	to Node3;
+	length 2000;
+	configuration LC300;
+	nominal_voltage 2401.777;
+}
+object node {
+	name Node3;
+	phases A|B|C;
+	voltage_A +2401.777+0.000j;
+	voltage_B -1200.889-2080.000j;
+	voltage_C -1200.889+2080.000j;
+	nominal_voltage 4160;
+}
+
+object overhead_line {
+	name branch1;
+	phases A|B|C;
+	from Node3;
+	to Node4;
+	length 2000;
+	configuration LC300;
+	nominal_voltage 4160;
+}
+
+object node {
+	name Node4;
+	phases A|B|C;
+	voltage_A +2401.777+0.000j;
+	voltage_B -1200.889-2080.000j;
+	voltage_C -1200.889+2080.000j;
+	nominal_voltage 4160;
+}
+
+object meter {
+    name mr_meter1;
+	parent Node4;
+    phases C;
+    nominal_voltage 4160;
+	object recorder {
+      name split_boi_recorder;
+      file split_boi_data.csv;
+      interval 60;
+      property voltage_C, measured_current_C, measured_real_power;
+	};
+}
+
+object transformer{
+	name split_boi;
+	phases CS;
+	from mr_meter1;
+	to split_boi_secondary;
+	configuration PoleTop;
+}
+
+object triplex_node {
+	name split_boi_secondary;
+	phases CS;
+	nominal_voltage 120;
+}
+
+
+object triplex_line {
+  name secondary;
+  from split_boi_secondary;
+  to Triplex_Node1;
+  phases CS;
+  length 30 ft;
+  configuration triplex_line_config;
+}
+
+object triplex_node {
+  name Triplex_Node1;
+  nominal_voltage 120;
+  phases CS;
+}
+
+object triplex_node {
+  name Triplex_Node2;
+  nominal_voltage 120;
+  phases CS;
+}
+
+object triplex_node {
+  name Triplex_Node3;
+  nominal_voltage 120;
+  phases CS;
+}
+
+object triplex_line {
+  name tap1;
+  from Triplex_Node1;
+  to house1_meter;
+  phases CS;
+  length 30 ft;
+  configuration triplex_line_config;
+}
+
+
+// Mixture Case
+
+object triplex_meter {     
+      name house1_meter;     
+      phases CS;     
+      nominal_voltage 120.0;     
+      object recorder {
+     	name load1_recorder;
+     	file house1_mixture_data.csv;
+     	interval 60;
+     	property voltage_1, voltage_2, voltage_12, measured_current_1, measured_current_2, measured_real_power;
+	};
+} 
+
+object triplex_line {
+  from house1_meter;
+  to house1_load;
+  phases CS;
+  length 3 ft;
+  configuration triplex_line_config;
+}
+object triplex_load {
+    phases "CS";
+    name house1_load;
+	nominal_voltage 120.0;  
+    power_pf_12 0.95;
+	impedance_pf_12 0.95;
+	current_pf_12 0.95;
+	power_fraction_12 0.3;
+	impedance_fraction_12 0.4;
+	current_fraction_12 0.3;
+    object player {
+        name house1_profile;
+		property raw_watts_12;
+        file "./house_profiles_datasets/gld_project_datasets/house_profile_12.csv";
+        };
+	base_power_12 house1_load.raw_watts_12 * 1052.6315789473684;
+}
+
+object house{
+	name house1;
+	parent house1_meter;
+	heating_system_type NONE;
+	cooling_system_type NONE;
+	fan_type NONE;
+	object waterheater {
+   		name WH1;
+   		tank_volume 50.0 gal;
+   		inlet_water_temperature 60.0 degF;
+   		location INSIDE;                  
+   		heat_mode ELECTRIC;
+   		waterheater_model NONE;           
+   		tank_setpoint 120.0 degF;
+   		thermostat_deadband 2.0 degF;  
+   		tank_UA 3.3 Btu*h/degF;    
+   		heating_element_capacity 4.5 kW;  
+   		re_override OV_NORMAL;
+   		object player {
+       		name WH1_profile;
+       		property water_demand;
+       		file "./water_draw_profiles/water_draw_profiles/water_draw_12.csv";
+       		};   
+		object recorder {
+       		name WH1_recorder;
+       		file WH1_mixture_data.csv;
+       		interval 60;
+       		property actual_load, temperature, water_demand;
+   		};
+	};
+}
+
+
+object triplex_line {
+  from Triplex_Node1;
+  to Triplex_Node2;
+  phases CS;
+  length 30 ft;
+  configuration triplex_line_config;
+}
+
+object triplex_line {
+  name tap2;
+  from Triplex_Node2;
+  to house2_meter;
+  phases CS;
+  length 30 ft;
+  configuration triplex_line_config;
+}
+
+// Mixture Case
+
+object triplex_meter {     
+      name house2_meter;     
+      phases CS;     
+      nominal_voltage 120.0;     
+      object recorder {
+     	name load2_recorder;
+     	file house2_mixture_data.csv;
+     	interval 60;
+     	property voltage_1, voltage_2, voltage_12, measured_current_1, measured_current_2, measured_real_power;
+	};
+} 
+
+object triplex_line {
+  from house2_meter;
+  to house2_load;
+  phases CS;
+  length 3 ft;
+  configuration triplex_line_config;
+}
+
+object triplex_load {
+    phases "CS";
+    name house2_load;
+    nominal_voltage 120.0;
+	power_pf_12 0.95;
+	impedance_pf_12 0.95;
+	current_pf_12 0.95;
+	power_fraction_12 0.3;
+	impedance_fraction_12 0.4;
+	current_fraction_12 0.3;
+    object player {
+        name house2_profile;
+        property raw_watts_12;
+        file "./house_profiles_datasets/gld_project_datasets/house_profile_24.csv";
+        };
+	base_power_12 house2_load.raw_watts_12 * 1052.6315789473684;
+}
+
+object house{
+	name house2;
+	parent house2_meter;
+	heating_system_type NONE;
+	cooling_system_type NONE;
+	fan_type NONE;
+	object waterheater {
+   		name WH2;
+   		tank_volume 50.0 gal;
+   		inlet_water_temperature 60.0 degF;
+   		location INSIDE;                  
+   		heat_mode ELECTRIC;
+   		waterheater_model NONE;           
+   		tank_setpoint 120.0 degF;
+   		thermostat_deadband 2.0 degF;  
+   		tank_UA 3.3 Btu*h/degF;    
+   		heating_element_capacity 4.5 kW;  
+   		re_override OV_NORMAL;
+   		object player {
+       		name WH2_profile;
+       		property water_demand;
+       		file "./water_draw_profiles/water_draw_profiles/water_draw_24.csv";
+       		}; 
+		object recorder {
+       		name WH2_recorder;
+       		file WH2_mixture_data.csv;
+       		interval 60;
+       		property actual_load, temperature, water_demand;
+   		};  
+	};
+}
+
+
+object triplex_line {
+  from Triplex_Node2;
+  to Triplex_Node3;
+  phases CS;
+  length 30 ft;
+  configuration triplex_line_config;
+}
+
+object triplex_line {
+  name tap3;
+  from Triplex_Node3;
+  to house3_meter;
+  phases CS;
+  length 30 ft;
+  configuration triplex_line_config;
+}
+
+// Mixture Case
+
+object triplex_meter {     
+      name house3_meter;     
+      phases CS;     
+      nominal_voltage 120.0;     
+      object recorder {
+     	name load3_recorder;
+     	file house3_mixture_data.csv;
+     	interval 60;
+     	property voltage_1, voltage_2, voltage_12, measured_current_1, measured_current_2, measured_real_power;
+	};
+} 
+
+object triplex_line {
+  from house3_meter;
+  to house3_load;
+  phases CS;
+  length 3 ft;
+  configuration triplex_line_config;
+}
+
+object triplex_load {
+    phases "CS";
+    name house3_load;
+	nominal_voltage 120.0;
+	power_pf_12 0.95;
+	impedance_pf_12 0.95;
+	current_pf_12 0.95;
+	power_fraction_12 0.3;
+	impedance_fraction_12 0.4;
+	current_fraction_12 0.3;
+    object player {
+        name house3_profile;
+        property raw_watts_12;
+        file "./house_profiles_datasets/gld_project_datasets/house_profile_67.csv";
+        };
+	base_power_12 house3_load.raw_watts_12 * 1052.6315789473684;
+}
+
+object house{
+	name house3;
+	parent house3_meter;
+	heating_system_type NONE;
+	cooling_system_type NONE;
+	fan_type NONE;
+	object waterheater {
+   		name WH3;
+   		tank_volume 50.0 gal;
+   		inlet_water_temperature 60.0 degF;
+   		location INSIDE;                  
+   		heat_mode ELECTRIC;
+   		waterheater_model NONE;           
+   		tank_setpoint 120.0 degF;
+   		thermostat_deadband 2.0 degF;  
+   		tank_UA 3.3 Btu*h/degF;    
+   		heating_element_capacity 4.5 kW;  
+   		re_override OV_NORMAL;
+   		object player {
+       		name WH3_profile;
+       		property water_demand;
+       		file "./water_draw_profiles/water_draw_profiles/water_draw_67.csv";
+       		};   
+		object recorder {
+       		name WH3_recorder;
+       		file WH3_mixture_data.csv;
+       		interval 60;
+       		property actual_load, temperature, water_demand;
+   		};
+	};
+}
+
